@@ -86,7 +86,7 @@ parser.AddArgument("game-version", required: true);
 | `Name` | `--name` | Yes | Human-readable mod name |
 | `Version` | `--version` / `--ver` | Yes | Mod version (e.g., `1.0.0`) |
 | `Dependency` | `--dependency` / `--dep` | No | Mod ID this mod depends on |
-| `Game` | `--game` | Yes | Target game: `CK2`, `CK3`, `EU5`, `HOI4`, `IR` |
+| `Game` | `--game` | Yes | Target game: `CK2`, `CK3`, `Civ5`, `EU5`, `HOI4`, `IR`, `Vic3` |
 | `GameVersion` | `--game-version` | Yes | Supported game version (e.g., `1.18.*`) |
 
 ### Version Resolution Logic
@@ -102,6 +102,22 @@ private static string ResolveVersion(ArgumentsCollection args)
     throw new ArgumentException("Missing required argument: --version (alias: --ver).");
 }
 ```
+
+### Numeric Mod Version (Civilization V)
+
+Civilization V's `.modinfo` root `version` attribute is an integer, so its builder
+derives a numeric version from the same `--version`/`--ver` value that every other
+game uses. The builder splits the version on `.`, keeps only the leading digits of
+each component, left-pads the minor component to three digits, and leaves the major
+and patch components unpadded. Non-digit suffixes are discarded.
+
+| `--version` | Declared `version` |
+|-------------|--------------------|
+| `1.2.3` | `10023` |
+| `26.1.0` | `260010` |
+| `26.123.0` | `261230` |
+| `25.123a` | `25123` |
+| digitless (e.g. `abc`) | `1` |
 
 ### Dependency Resolution Logic
 ```csharp

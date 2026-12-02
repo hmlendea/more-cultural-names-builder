@@ -28,6 +28,12 @@ namespace MoreCulturalNamesBuilder.Service.ModBuilders
         private static readonly string luaDirectoryName = "lua";
         private static readonly string xmlDirectoryName = "xml";
 
+        // Civilization V expects a numeric mod version, so the build version is folded
+        // into digits. The minor version is padded to three digits and neither the major
+        // nor the patch version is padded, so 1.2.3 becomes 10023 and 26.123.0 becomes 261230.
+        private static readonly string defaultModVersion = "1";
+        private static readonly int paddedMinorVersionDigitCount = 3;
+
         private static readonly string[] localisationLocales =
         [
             "en_US",
@@ -387,7 +393,7 @@ namespace MoreCulturalNamesBuilder.Service.ModBuilders
             builder.Append(Environment.NewLine);
             builder.Append($"<!-- Version {Settings.Mod.Version} -->");
             builder.Append(Environment.NewLine);
-            builder.Append($"<Mod id=\"{GenerateModIdentifier()}\" version=\"1\">");
+            builder.Append($"<Mod id=\"{GenerateModIdentifier()}\" version=\"{GenerateModVersion()}\">");
             builder.Append(Environment.NewLine);
             builder.Append("  <Properties>");
             builder.Append(Environment.NewLine);
@@ -453,6 +459,49 @@ namespace MoreCulturalNamesBuilder.Service.ModBuilders
             byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(Settings.Mod.Id));
 
             return new Guid(hash.AsSpan(0, 16)).ToString();
+        }
+
+        private string GenerateModVersion()
+        {
+            string version = Settings.Mod.Version;
+
+            if (string.IsNullOrWhiteSpace(version))
+            {
+                return defaultModVersion;
+            }
+
+            string[] parts = version.Split('.');
+            StringBuilder builder = new();
+
+            for (int partIndex = 0; partIndex < parts.Length; partIndex += 1)
+            {
+                int digitIndex = 0;
+
+                while (digitIndex < parts[partIndex].Length && char.IsAsciiDigit(parts[partIndex][digitIndex]))
+                {
+                    digitIndex += 1;
+                }
+
+                string digits = parts[partIndex][..digitIndex];
+
+                if (partIndex == 1)
+                {
+                    builder.Append(digits.PadLeft(paddedMinorVersionDigitCount, '0'));
+                }
+                else
+                {
+                    builder.Append(digits);
+                }
+            }
+
+            string modVersion = builder.ToString();
+
+            if (modVersion.Length == 0)
+            {
+                return defaultModVersion;
+            }
+
+            return modVersion;
         }
 
         private static byte[] EncodeContent(string content) =>
