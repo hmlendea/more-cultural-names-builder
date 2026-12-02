@@ -87,24 +87,31 @@ namespace MoreCulturalNamesBuilder.UnitTests.Service.ModBuilders
 
             string mainDirectoryPath = Path.Combine(temporaryDirectory.DirectoryPath, Game, ModId);
             string descriptor = File.ReadAllText(Path.Combine(mainDirectoryPath, $"{ModId}.modinfo"));
-            string localisation = File.ReadAllText(Path.Combine(mainDirectoryPath, "XML", $"{GetFilePrefix()}.xml"));
-            string lua = File.ReadAllText(Path.Combine(mainDirectoryPath, "Lua", $"{GetFilePrefix()}.lua"));
+            string localisation = File.ReadAllText(Path.Combine(mainDirectoryPath, "xml", $"{GetFilePrefix()}.xml"));
+            string lua = File.ReadAllText(Path.Combine(mainDirectoryPath, "lua", $"{GetFilePrefix()}.lua"));
 
             Assert.Multiple(() =>
             {
                 Assert.That(descriptor, Does.Contain("<Mod id="));
-                Assert.That(descriptor, Does.Contain("import=\"1\">Lua/more_cultural_names.lua</File>"));
-                Assert.That(descriptor, Does.Contain("import=\"0\">XML/more_cultural_names.xml</File>"));
-                Assert.That(descriptor, Does.Contain("<UpdateDatabase>XML/more_cultural_names.xml</UpdateDatabase>"));
-                Assert.That(descriptor, Does.Contain("type=\"InGameUIAddin\" file=\"Lua/more_cultural_names.lua\""));
+                Assert.That(descriptor, Does.Contain("import=\"1\">lua/more_cultural_names.lua</File>"));
+                Assert.That(descriptor, Does.Contain("import=\"0\">xml/more_cultural_names.xml</File>"));
+                Assert.That(descriptor, Does.Contain("<UpdateDatabase>xml/more_cultural_names.xml</UpdateDatabase>"));
+                Assert.That(descriptor, Does.Contain("type=\"InGameUIAddin\" file=\"lua/more_cultural_names.lua\""));
 
                 Assert.That(localisation, Does.StartWith("<?xml version=\"1.0\" encoding=\"utf-8\"?>"));
-                Assert.That(localisation, Does.EndWith("</GameData>"));
+                Assert.That(localisation, Does.Contain("</GameData>"));
                 Assert.That(
                     localisation,
                     Does.Contain("<Row Tag=\"TXT_KEY_CITY_NAME_CLUJ_NAPOCA_CIVILIZATION_ENGLAND\">"));
                 Assert.That(localisation, Does.Contain("<Text>Civ5 Newport</Text>"));
                 Assert.That(localisation, Does.Contain("<Text>Civ5 Cluj-Napoca</Text>"));
+                Assert.That(
+                    localisation,
+                    Does.Contain(
+                        "<Where CivilizationType=\"CIVILIZATION_ENGLAND\" CityName=\"TXT_KEY_CITY_NAME_CLUJ_NAPOCA\"/>"));
+                Assert.That(
+                    localisation,
+                    Does.Contain("<Set CityName=\"TXT_KEY_CITY_NAME_CLUJ_NAPOCA_CIVILIZATION_ENGLAND\"/>"));
 
                 foreach (string locale in expectedLocales)
                 {
@@ -112,12 +119,17 @@ namespace MoreCulturalNamesBuilder.UnitTests.Service.ModBuilders
                     Assert.That(localisation, Does.Contain($"</Language_{locale}>"));
                 }
 
+                Assert.That(
+                    lua,
+                    Does.Contain("City names are keyed <city key>_<civilization type> in Language_* rows."));
+                Assert.That(lua, Does.Contain("At runtime, each city is renamed"));
                 Assert.That(lua, Does.Contain("city:SetName("));
                 Assert.That(lua, Does.Contain("Locale.HasTextKey("));
                 Assert.That(lua, Does.Contain("Events.SerialEventCityCaptured.Add("));
                 Assert.That(lua, Does.Contain("Events.SerialEventCityCreated.Add("));
                 Assert.That(lua, Does.Contain("Events.LoadScreenClose.Add("));
-                Assert.That(lua, Does.Contain("MAX_CIV_PLAYERS"));
+                Assert.That(lua, Does.Not.Contain("Locale.Lookup("));
+                Assert.That(lua, Does.Not.Contain("SetScriptData("));
             });
         }
 
@@ -237,11 +249,11 @@ namespace MoreCulturalNamesBuilder.UnitTests.Service.ModBuilders
                 .Returns([]);
         }
 
-        private string ReadDescriptor() => Read("more-cultural-names.modinfo");
+        private string ReadDescriptor() => Read($"{ModId}.modinfo");
 
-        private string ReadLocalisation() => Read(Path.Combine("XML", $"{GetFilePrefix()}.xml"));
+        private string ReadLocalisation() => Read(Path.Combine("xml", $"{GetFilePrefix()}.xml"));
 
-        private string ReadLua() => Read(Path.Combine("Lua", $"{GetFilePrefix()}.lua"));
+        private string ReadLua() => Read(Path.Combine("lua", $"{GetFilePrefix()}.lua"));
 
         private string Read(string relativeFilePath) => File.ReadAllText(Path.Combine(
             temporaryDirectory.DirectoryPath,

@@ -1010,6 +1010,41 @@ The location's own key carries the name supplied by its default language, so the
 
 The tags are drawn from `main_menu/create_mod_tags.json`, so they are valid launcher categories.
 
+## Civilization5ModBuilder
+
+**Location:** [Civilization5ModBuilder.cs](../MoreCulturalNamesBuilder/Service/ModBuilders/Civilization5ModBuilder.cs)
+
+### Game Model
+
+Civilization V stores each civilization's settler city list in the `Civilization_CityNames` table (`CivilizationType`, `CityName`), where `CityName` is a text key. The base game lists every civilization's full city roster, not only its capital, so the builder rewrites each base entry to a culture-specific key and the runtime Lua renames a city whenever its owner changes.
+
+### Output Structure (Civilization V)
+
+```
+out/Civ5/more-cultural-names/
+├── more-cultural-names.modinfo
+├── lua/
+│   └── more_cultural_names.lua
+└── xml/
+    └── more_cultural_names.xml
+```
+
+Every path in the `.modinfo` and every directory and file on disk is **lowercase**, because Civilization V lowercases mod-relative paths when it registers and loads them. An uppercase `Lua`/`XML` directory produces a registration pointing at a path that does not exist, so the Lua context silently fails to load and the XML is never applied (the base names, such as `Athens`, remain).
+
+### Localisation
+
+The XML declares one `<Language_*>` block per locale and emits the whole row set in each. Civilization V reads `Language_en_US` regardless of the active language, and only that table's primary key is registered in isolation for the runtime `Locale.HasTextKey`/`SetName` calls, so the other locales are informational mirrors.
+
+### Runtime Lua
+
+`Events.LoadScreenClose` registers city-created, city-captured and per-turn handlers, then runs an initial pass over every alive player. For each city it derives the base key from the current name by stripping any `_CIVILIZATION_…` suffix, appends the owner's civilization type, and renames the city when a matching localisation key exists.
+
+The Lua file is written **without a byte order mark**; the Civilization V Lua interpreter rejects a file that begins with a UTF-8 BOM as unparsable, which stops the whole script from loading.
+
+### Name Normalisation
+
+`ToCivilization5Charset()` folds the CK3 result onto the limited Civilization V font repertoire (see [Name Normalisation](name-normalisation.md)).
+
 ## ModBuilderFactory
 
 **Location:** [ModBuilderFactory.cs](../MoreCulturalNamesBuilder/Service/ModBuilders/ModBuilderFactory.cs)
@@ -1026,6 +1061,10 @@ public IModBuilder GetModBuilder(Settings settings)
 
     if (normalisedGame.StartsWith("CK3"))
         return new CK3ModBuilder(...);
+
+    if (normalisedGame.StartsWith("CIV5") ||
+        normalisedGame.StartsWith("CIVILIZATION5"))
+        return new Civilization5ModBuilder(...);
 
     if (normalisedGame.StartsWith("EU5") ||
         normalisedGame.StartsWith("EUROPAUNIVERSALIS5"))
@@ -1049,6 +1088,7 @@ public IModBuilder GetModBuilder(Settings settings)
 **Matching:** Prefix-based, case-insensitive
 - `CK2*` → CK2ModBuilder
 - `CK3*` → CK3ModBuilder
+- `CIV5*` or `CIVILIZATION5*` → Civilization5ModBuilder
 - `EU5*` or `EUROPAUNIVERSALIS5*` → EuropaUniversalis5ModBuilder
 - `HOI4*` → HOI4ModBuilder
 - `IR*` or `IMPERATORROME*` → ImperatorRomeModBuilder
@@ -1056,15 +1096,15 @@ public IModBuilder GetModBuilder(Settings settings)
 
 ## Output Comparison Summary
 
-| Aspect | CK2 | CK3 | EU5 | HOI4 | Imperator: Rome | Victoria 3 |
-|--------|-----|-----|-----|------|-----------------|------------|
-| **Descriptor** | Single `.mod` | Main + inner `.mod` | `.metadata/metadata.json` | Main + inner `.mod` | Main + inner `.mod` | `.metadata/metadata.json` |
-| **Landed Titles** | Patched file | Merged + patched | N/A | N/A | N/A | N/A |
-| **Localisation Format** | CSV (Win-1252) | YAML (UTF-8) | YAML (UTF-8 BOM) | YAML (UTF-8) | YAML (UTF-8) | YAML (UTF-8 BOM) |
-| **Localisation Files** | 1 CSV | 2 YAML × 9 langs | 1 YAML × 11 langs | 1 YAML × 5 langs | 1 YAML × 4 langs | 1 YAML × 11 langs |
-| **Data Files** | None | None | None | None | Province names (txt) | Scripted effects + on actions (txt) |
-| **Name Normalisation** | Windows-1252 | CK3 charset | EU5 charset | HOI4 city/state | IR charset | Victoria 3 charset |
-| **Directory Name** | `localisation` | `localization` | `main_menu/localization` | `localisation` | `localization` | `localization` |
+| Aspect | CK2 | CK3 | Civ5 | EU5 | HOI4 | Imperator: Rome | Victoria 3 |
+|--------|-----|-----|------|-----|------|-----------------|------------|
+| **Descriptor** | Single `.mod` | Main + inner `.mod` | `.modinfo` | `.metadata/metadata.json` | Main + inner `.mod` | Main + inner `.mod` | `.metadata/metadata.json` |
+| **Landed Titles** | Patched file | Merged + patched | N/A | N/A | N/A | N/A | N/A |
+| **Localisation Format** | CSV (Win-1252) | YAML (UTF-8) | XML (UTF-8 BOM) | YAML (UTF-8 BOM) | YAML (UTF-8) | YAML (UTF-8) | YAML (UTF-8 BOM) |
+| **Localisation Files** | 1 CSV | 2 YAML × 9 langs | 1 XML × 10 langs | 1 YAML × 11 langs | 1 YAML × 5 langs | 1 YAML × 4 langs | 1 YAML × 11 langs |
+| **Data Files** | None | None | None | None | None | Province names (txt) | Scripted effects + on actions (txt) |
+| **Name Normalisation** | Windows-1252 | CK3 charset | Civ5 charset | EU5 charset | HOI4 city/state | IR charset | Victoria 3 charset |
+| **Directory Name** | `localisation` | `localization` | `lua` + `xml` | `main_menu/localization` | `localisation` | `localization` | `localization` |
 
 ## Testing Coverage
 
