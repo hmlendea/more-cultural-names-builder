@@ -184,6 +184,23 @@ namespace MoreCulturalNamesBuilder.UnitTests.Service.ModBuilders
             });
         }
 
+        [TestCase("1.2.3", "version=\"10023\"")]
+        [TestCase("26.1.0", "version=\"260010\"")]
+        [TestCase("26.123.0", "version=\"261230\"")]
+        [TestCase("25.123a", "version=\"25123\"")]
+        [TestCase("26.1234.9", "version=\"2612349\"")]
+        [TestCase("abc", "version=\"1\"")]
+        public void GivenAModVersion_WhenBuilding_ThenTheDescriptorDeclaresThePaddedNumericVersion(
+            string version,
+            string expectedVersionAttribute)
+        {
+            modBuilder = CreateModBuilderWithVersion("1.18.*", version);
+
+            modBuilder.Build();
+
+            Assert.That(ReadDescriptor(), Does.Contain(expectedVersionAttribute));
+        }
+
         [Test]
         public void GivenTheSameModIdentifier_WhenBuilding_ThenTheDescriptorIdentifierIsStable()
         {
@@ -285,6 +302,24 @@ namespace MoreCulturalNamesBuilder.UnitTests.Service.ModBuilders
                 null,
                 areVerboseCommentsEnabled,
                 null,
+                gameVersion);
+
+            return new(
+                localisationFetcher.Object,
+                nameNormaliser.Object,
+                languageRepository.Object,
+                locationRepository.Object,
+                settings);
+        }
+
+        private Civilization5ModBuilder CreateModBuilderWithVersion(
+            string gameVersion,
+            string version)
+        {
+            Settings settings = SettingsTestFactory.CreateWithVersion(
+                Game,
+                temporaryDirectory.DirectoryPath,
+                version,
                 gameVersion);
 
             return new(
