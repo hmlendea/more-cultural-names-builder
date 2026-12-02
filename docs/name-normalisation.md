@@ -106,6 +106,14 @@ Two targets do not maintain their own map:
 
 Both games accept the extended Latin set that the CK3 map produces, so a separate character map would duplicate the same replacements.
 
+### Civilization V
+
+`ToCivilization5Charset()` does **not** delegate unchanged to `ToCK3Charset()`, because the Civilization V font (`tw cen mt`, 195 glyphs) only covers U+0020–U+007E, U+00A0–U+00FF and `Ł`, `ł`, `Œ`, `œ`. Rendering a name with any other character leaves a missing glyph in the city banner.
+
+The method therefore pipes the CK3 result through `civilization5CharacterMappings` — a dedicated map that folds every CK3 extended-Latin letter onto a Latin-1 equivalent (`Ā` → `A`, `ā` → `a`, `ș` → `s`, `ț` → `t`, `Ł` → `L`, and so on) — and then removes anything still outside the font repertoire. Names are cached in `civ5Cache` under the original input.
+
+Examples: `Florești` → `Floresti`, `Łódź` → `Lódz`, `Ālborg` → `Alborg`.
+
 ## ReplaceUsingMap Algorithm
 
 ```csharp
@@ -152,6 +160,7 @@ Each method maintains its own `ConcurrentDictionary<string, string>` cache:
 | Cache | Method |
 |-------|--------|
 | `ck3cache` | `ToCK3Charset()`, `ToVictoria3Charset()`, `ToEuropaUniversalis5Charset()` |
+| `civ5Cache` | `ToCivilization5Charset()` |
 | `hoi4citiesCache` | `ToHOI4CityCharset()` |
 | `hoi4statesCache` | `ToHOI4StateCharset()` |
 | `irCache` | `ToImperatorRomeCharset()` |

@@ -1,3 +1,5 @@
+using System.Linq;
+
 using Moq;
 
 using MoreCulturalNamesBuilder.Service;
@@ -159,6 +161,34 @@ namespace MoreCulturalNamesBuilder.UnitTests.Service
             Assert.That(europaUniversalis5Result, Is.SameAs(ck3Result));
         }
 
+        [TestCase(null)]
+        [TestCase("")]
+        [TestCase(" ")]
+        [TestCase("\t")]
+        [TestCase("\r")]
+        [TestCase("\n")]
+        [TestCase("\r\n")]
+        [TestCase(" \t\r\n ")]
+        public void GivenAnEmptyName_WhenNormalisingForCivilization5_ThenAnEmptyNameIsReturned(string name)
+            => Assert.That(nameNormaliser.ToCivilization5Charset(name), Is.Empty);
+
+        [TestCase("Cluj-Napoca", "Cluj-Napoca")]
+        [TestCase("Florești", "Floresti")]
+        [TestCase("Łódź", "Lódz")]
+        [TestCase("Ālborg", "Alborg")]
+        public void GivenAName_WhenNormalisingForCivilization5_ThenTheResultOnlyContainsSupportedCharacters(
+            string name,
+            string expectedResult)
+        {
+            string civilization5Result = nameNormaliser.ToCivilization5Charset(name);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(civilization5Result, Is.EqualTo(expectedResult));
+                Assert.That(civilization5Result.All(IsSupportedCivilization5Character), Is.True);
+            });
+        }
+
         [Test]
         public void GivenAName_WhenNormalisingForWindows1252_ThenTheTextConverterResultIsReturned()
         {
@@ -172,5 +202,10 @@ namespace MoreCulturalNamesBuilder.UnitTests.Service
 
             Assert.That(result, Is.EqualTo("Newport"));
         }
+
+        private static bool IsSupportedCivilization5Character(char character) =>
+            character is >= (char)0x20 and <= (char)0x7E ||
+            character is >= (char)0xA0 and <= (char)0xFF ||
+            character is (char)0x152 or (char)0x153 or (char)0x141 or (char)0x142;
     }
 }

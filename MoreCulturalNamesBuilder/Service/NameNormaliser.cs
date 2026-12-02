@@ -10,6 +10,7 @@ namespace MoreCulturalNamesBuilder.Service
     public sealed partial class NameNormaliser(INuciTextConverter textConverter) : INameNormaliser
     {
         private readonly ConcurrentDictionary<string, string> ck3cache = new();
+        private readonly ConcurrentDictionary<string, string> civ5Cache = new();
         private readonly ConcurrentDictionary<string, string> hoi4citiesCache = new();
         private readonly ConcurrentDictionary<string, string> hoi4statesCache = new();
         private readonly ConcurrentDictionary<string, string> irCache = new();
@@ -183,6 +184,39 @@ namespace MoreCulturalNamesBuilder.Service
             { 'ể', "ê" },
             { 'ổ', "ô" },
         };
+
+        private static readonly Dictionary<char, string> civilization5CharacterMappings = new()
+        {
+            { 'Ā', "A" }, { 'Ĉ', "C" }, { 'Ċ', "C" }, { 'Č', "Ch" }, { 'Ď', "D" }, { 'Ē', "E" }, { 'Ĕ', "E" },
+            { 'Ė', "É" }, { 'Ę', "E" }, { 'Ě', "E" }, { 'Ĝ', "G" }, { 'Ğ', "G" }, { 'Ġ', "G" }, { 'Ģ', "G" },
+            { 'Ĥ', "H" }, { 'Ħ', "H" }, { 'Ĩ', "I" }, { 'Ī', "I" }, { 'Ĭ', "I" }, { 'Į', "I" }, { 'İ', "I" },
+            { 'Ĳ', "IJ" }, { 'Ĵ', "J" }, { 'Ķ', "K" }, { 'Ĺ', "L" }, { 'Ļ', "L" }, { 'Ľ', "L" }, { 'Ŀ', "L" },
+            { 'Ł', "L" }, { 'Ń', "N" }, { 'Ņ', "N" }, { 'Ň', "N" }, { 'Ō', "O" }, { 'Ŏ', "O" }, { 'Ő', "Ö" },
+            { 'Ŕ', "R" }, { 'Ŗ', "R" }, { 'Ř', "R" }, { 'Ś', "S" }, { 'Ŝ', "S" }, { 'Ş', "S" }, { 'Š', "Sh" },
+            { 'Ţ', "T" }, { 'Ť', "T" }, { 'Ŧ', "T" }, { 'Ũ', "U" }, { 'Ū', "U" }, { 'Ŭ', "U" }, { 'Ů', "U" },
+            { 'Ű', "Ü" }, { 'Ų', "U" }, { 'Ŵ', "W" }, { 'Ŷ', "Y" }, { 'Ÿ', "Y" }, { 'Ź', "Z" }, { 'Ż', "Z" },
+            { 'Ž', "Zh" },
+            { 'ā', "a" }, { 'Ă', "A" }, { 'ă', "a" }, { 'Ą', "A" }, { 'ą', "a" }, { 'Ć', "C" }, { 'ć', "c" },
+            { 'ĉ', "c" }, { 'ċ', "c" }, { 'č', "ch" }, { 'ď', "d" }, { 'Đ', "D" }, { 'đ', "d" }, { 'ē', "e" },
+            { 'ĕ', "e" }, { 'ė', "e" }, { 'ę', "e" }, { 'ě', "e" }, { 'ĝ', "g" }, { 'ğ', "g" }, { 'ġ', "g" },
+            { 'ģ', "g" }, { 'ĥ', "h" }, { 'ħ', "h" }, { 'ĩ', "i" }, { 'ī', "i" }, { 'ĭ', "i" }, { 'į', "i" },
+            { 'ı', "i" }, { 'ĳ', "ij" }, { 'ĵ', "j" }, { 'ķ', "k" }, { 'ĸ', "k" }, { 'ĺ', "l" }, { 'ļ', "l" },
+            { 'ľ', "l" }, { 'ŀ', "l" }, { 'ł', "l" }, { 'ń', "n" }, { 'ņ', "n" }, { 'ň', "n" }, { 'ŉ', "n" },
+            { 'ō', "o" }, { 'ŏ', "o" }, { 'ő', "ö" }, { 'ŕ', "r" }, { 'ŗ', "r" }, { 'ř', "r" }, { 'ś', "s" },
+            { 'ŝ', "s" }, { 'ş', "s" }, { 'š', "sh" }, { 'ţ', "t" }, { 'ť', "t" }, { 'ŧ', "t" }, { 'ũ', "u" },
+            { 'ū', "u" }, { 'ŭ', "u" }, { 'ů', "u" }, { 'ű', "ü" }, { 'ų', "u" }, { 'ŵ', "w" }, { 'ŷ', "y" },
+            { 'ź', "z" }, { 'ż', "z" }, { 'ž', "zh" },
+            { 'Ǻ', "Å" }, { 'ǻ', "å" }, { 'Ǽ', "Æ" }, { 'ǽ', "æ" }, { 'Ǿ', "Ø" }, { 'ǿ', "ø" },
+            { 'Ș', "S" }, { 'ș', "s" }, { 'Ț', "T" }, { 'ț', "t" }, { 'ȷ', "j" },
+            { 'Ẁ', "W" }, { 'ẁ', "w" }, { 'Ẃ', "W" }, { 'ẃ', "w" }, { 'Ẅ', "W" }, { 'ẅ', "w" },
+            { 'Ỳ', "Y" }, { 'ỳ', "y" },
+        };
+
+        // The Civilization V font only covers ASCII, Latin-1 and Ł/ł/Œ/œ, so everything that
+        // is still outside that repertoire after transliteration is removed.
+        private static readonly Regex civilization5UnsupportedCharacterRegex = new(
+            "[^\\u0020-\\u007E\\u00A0-\\u00FF\\u0152\\u0153\\u0141\\u0142]",
+            RegexOptions.Compiled);
 
         private static readonly Dictionary<char, string> ck3CharacterMappings = new()
         {
@@ -568,7 +602,6 @@ namespace MoreCulturalNamesBuilder.Service
 
         [GeneratedRegex("[‘’]")]
         private static partial Regex CurlyApostropheRegex { get; }
-
         [GeneratedRegex("[̧̣̤̦̓́̀̆̂̌̈̋̄̍̃͘᠌̬]")]
         private static partial Regex FloatingDiacriticsRegex { get; }
 
@@ -783,6 +816,29 @@ namespace MoreCulturalNamesBuilder.Service
         public string ToVictoria3Charset(string name) => ToCK3Charset(name);
 
         public string ToEuropaUniversalis5Charset(string name) => ToCK3Charset(name);
+
+        public string ToCivilization5Charset(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                return string.Empty;
+            }
+
+            if (civ5Cache.TryGetValue(name, out string? value))
+            {
+                return value;
+            }
+
+            // Civilization V ships a single font whose glyph set is limited to ASCII,
+            // Latin-1 and four extended Latin letters. Anything outside that set renders
+            // as a missing glyph, so every remaining character is transliterated or dropped.
+            string processedName = ReplaceUsingMap(ToCK3Charset(name), civilization5CharacterMappings);
+            processedName = civilization5UnsupportedCharacterRegex.Replace(processedName, string.Empty);
+
+            civ5Cache.TryAdd(name, processedName);
+
+            return processedName;
+        }
 
         public string ToWindows1252(string name)
             => textConverter.ToWindows1252(name);
