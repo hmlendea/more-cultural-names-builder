@@ -13,6 +13,9 @@ namespace MoreCulturalNamesBuilder.Service.ModBuilders
         [GeneratedRegex("^\\s*(name_list_\\S+)\\s*=.*$")]
         private static partial Regex NameListRegex { get; }
 
+        [GeneratedRegex("^\\s*@([^\\s=]+)\\s*=.*$")]
+        private static partial Regex ScriptParameterRegex { get; }
+
         internal static string Merge(string content, string landedTitleIdPrefixes)
         {
             Regex titleRegex = new("^\\s*[" + landedTitleIdPrefixes + "]_.*=\\s*\\{.*$");
@@ -41,7 +44,7 @@ namespace MoreCulturalNamesBuilder.Service.ModBuilders
 
             if (replacementBlocks.Count == 0)
             {
-                return content;
+                return RemoveDuplicateScriptParameters(content);
             }
 
             List<string> mergedContentLines = [];
@@ -63,7 +66,56 @@ namespace MoreCulturalNamesBuilder.Service.ModBuilders
                 mergedContentLines.Add(lines[lineIndex]);
             }
 
-            return string.Join(Environment.NewLine, mergedContentLines);
+            return RemoveDuplicateScriptParameters(string.Join(Environment.NewLine, mergedContentLines));
+        }
+
+        private static string RemoveDuplicateScriptParameters(string content)
+        {
+            List<string> lines = [.. content.Split('\n')];
+            Dictionary<string, int> lastParameterLineIndexes = [];
+            HashSet<int> omittedLines = [];
+            int blockDepth = 0;
+
+            for (int lineIndex = 0; lineIndex < lines.Count; lineIndex += 1)
+            {
+                Match parameterMatch = blockDepth == 0 ? ScriptParameterRegex.Match(lines[lineIndex]) : Match.Empty;
+
+                if (parameterMatch.Success)
+                {
+                    string parameterName = parameterMatch.Groups[1].Value;
+
+                    if (lastParameterLineIndexes.TryGetValue(parameterName, out int previousLineIndex))
+                    {
+                        int previousEndLineIndex = FindBlockEndLineIndex(lines, previousLineIndex);
+
+                        for (int omittedLineIndex = previousLineIndex; omittedLineIndex <= previousEndLineIndex; omittedLineIndex += 1)
+                        {
+                            omittedLines.Add(omittedLineIndex);
+                        }
+                    }
+
+                    lastParameterLineIndexes[parameterName] = lineIndex;
+                }
+
+                blockDepth += CountBraceDelta(lines[lineIndex]);
+            }
+
+            if (omittedLines.Count == 0)
+            {
+                return content;
+            }
+
+            List<string> deduplicatedLines = [];
+
+            for (int lineIndex = 0; lineIndex < lines.Count; lineIndex += 1)
+            {
+                if (!omittedLines.Contains(lineIndex))
+                {
+                    deduplicatedLines.Add(lines[lineIndex]);
+                }
+            }
+
+            return string.Join(Environment.NewLine, deduplicatedLines);
         }
 
         private static int FindBlockEndLineIndex(IList<string> lines, int blockStartLineIndex)
