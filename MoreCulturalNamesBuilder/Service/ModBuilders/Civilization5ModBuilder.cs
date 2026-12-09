@@ -48,31 +48,45 @@ namespace MoreCulturalNamesBuilder.Service.ModBuilders
             "ZH_Hant_HK",
         ];
 
-        // The standard game and each scenario form an independent naming scope. A
-        // location or language link that declares a scenario belongs to that scenario
-        // only, while a link without one belongs to the standard game.
-        private static readonly string vanillaScenarioId = "vanilla";
-
-        // The Fall of Rome scenario reuses the Germany and Songhai engine slots for the
-        // Goths and the Vandals, so its links are keyed by the reskinned civilisation.
-        private static readonly string fallOfRomeScenarioId = "fallOfRome";
-
         private IDictionary<string, Civilization5Scope> scopes = null!;
         private byte[] luaBytes = null!;
         private byte[] localisationBytes = null!;
 
-        private static IReadOnlyList<string> Scenarios => [vanillaScenarioId, fallOfRomeScenarioId];
-
         protected override void LoadData()
-            => scopes = Scenarios.ToDictionary(
-                scenario => scenario,
-                scenario => BuildScope(scenario),
+            => scopes = GetScenarioIds().ToDictionary(
+                scenarioId => ScopeKey(scenarioId),
+                scenarioId => BuildScope(scenarioId),
                 StringComparer.Ordinal);
 
-        private Civilization5Scope BuildScope(string scenario)
+        private IList<string?> GetScenarioIds()
+        {
+            // Every scenario named by a location or language link becomes its own scope.
+            // Links without a scenario belong to the standard game, scoped as null.
+            IEnumerable<string?> scenarioIds = locationGameIds
+                .Select(gameId => gameId.Scenario)
+                .Concat(languageGameIds.Select(gameId => gameId.Scenario))
+                .Where(scenario => !string.IsNullOrWhiteSpace(scenario))
+                .Select(scenario => scenario!.Trim())
+                .Distinct(StringComparer.Ordinal)
+                .OrderBy(scenario => scenario, StringComparer.Ordinal);
+
+            return [null, .. scenarioIds];
+        }
+
+        private static string ScopeKey(string? scenarioId)
+        {
+            if (scenarioId is null)
+            {
+                return string.Empty;
+            }
+
+            return scenarioId;
+        }
+
+        private Civilization5Scope BuildScope(string? scenarioId)
         {
             IDictionary<string, GameId> cityKeysInScope = locationGameIds
-                .Where(gameId => IsInScope(gameId.Scenario, scenario))
+                .Where(gameId => IsInScope(gameId.Scenario, scenarioId))
                 .GroupBy(gameId => gameId.Id, StringComparer.Ordinal)
                 .ToDictionary(
                     group => group.Key,
@@ -84,8 +98,8 @@ namespace MoreCulturalNamesBuilder.Service.ModBuilders
             Parallel.ForEach(cityKeysInScope.Values, gameId =>
             {
                 IDictionary<string, Localisation> cityLocalisations = localisationFetcher
-                    .GetGameLocationLocalisations(gameId.Id, gameId.Type, Settings.Mod.Game, scenario)
-                    .ToDictionary(localisation => GetScopedCivilizationId(localisation, scenario), localisation => localisation);
+                    .GetGameLocationLocalisations(gameId.Id, gameId.Type, Settings.Mod.Game, scenarioId)
+                    .ToDictionary(localisation => localisation.LanguageGameId, localisation => localisation);
 
                 concurrentLocalisations.TryAdd(gameId.Id, cityLocalisations);
             });
@@ -95,7 +109,7 @@ namespace MoreCulturalNamesBuilder.Service.ModBuilders
 
             return new Civilization5Scope
             {
-                Scenario = scenario,
+                Scenario = scenarioId,
                 CityKeys = [.. cityKeysInScope.Keys.OrderBy(cityKey => cityKey, StringComparer.Ordinal)],
                 CivilizationIds = [.. localisationsByCityKey
                     .Values
@@ -106,34 +120,17 @@ namespace MoreCulturalNamesBuilder.Service.ModBuilders
             };
         }
 
-        private static bool IsInScope(string? gameIdScenario, string scenario)
+        private static bool IsInScope(string? gameIdScenario, string? scenarioId)
         {
-            string effectiveScenario = vanillaScenarioId;
+            string effectiveScenario = string.Empty;
 
             if (!string.IsNullOrWhiteSpace(gameIdScenario))
             {
-                effectiveScenario = gameIdScenario;
+                effectiveScenario = gameIdScenario.Trim();
             }
 
-            return string.Equals(effectiveScenario, scenario, StringComparison.Ordinal);
+            return string.Equals(effectiveScenario, ScopeKey(scenarioId), StringComparison.Ordinal);
         }
-
-        private static string GetScopedCivilizationId(Localisation localisation, string scenario)
-        {
-            if (!string.Equals(scenario, fallOfRomeScenarioId, StringComparison.Ordinal))
-            {
-                return localisation.LanguageGameId;
-            }
-
-            return GetReskinnedCivilizationId(localisation.LanguageGameId);
-        }
-
-        private static string GetReskinnedCivilizationId(string civilizationId) => civilizationId switch
-        {
-            "CIVILIZATION_GERMANY" => "CIVILIZATION_GOTHS",
-            "CIVILIZATION_SONGHAI" => "CIVILIZATION_VANDALS",
-            _ => civilizationId
-        };
 
         protected override void GenerateFiles()
         {
@@ -225,6 +222,7 @@ namespace MoreCulturalNamesBuilder.Service.ModBuilders
                 Environment.NewLine,
                 scopes.Values
                     .SelectMany(scope => GenerateScopeLocalisationRows(scope, nameNormaliser))
+                    .Distinct(StringComparer.Ordinal)
                     .OrderBy(row => row, StringComparer.Ordinal));
 
         private static IEnumerable<string> GenerateScopeLocalisationRows(
@@ -287,7 +285,10 @@ namespace MoreCulturalNamesBuilder.Service.ModBuilders
         private string GenerateCivilizationCityNamesUpdateRows()
             => string.Join(
                 Environment.NewLine,
-                scopes.Values.SelectMany(GenerateScopeCivilizationCityNamesUpdateRows).OrderBy(row => row, StringComparer.Ordinal));
+                scopes.Values
+                    .SelectMany(GenerateScopeCivilizationCityNamesUpdateRows)
+                    .Distinct(StringComparer.Ordinal)
+                    .OrderBy(row => row, StringComparer.Ordinal));
 
         private static IEnumerable<string> GenerateScopeCivilizationCityNamesUpdateRows(Civilization5Scope scope)
         {

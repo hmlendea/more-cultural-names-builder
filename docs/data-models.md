@@ -125,7 +125,7 @@ public class GameIdEntity
 | `Type` | `type` attribute | Entity type (Language, Province, State, City, and so on) |
 | `Parent` | `parent` attribute | Hierarchical parent ID (optional) |
 | `DefaultNameLanguageId` | `defaultLanguage` attribute | Default language for name |
-| `Scenario` | `scenario` attribute | Naming scope the link belongs to (optional; empty means the standard game, `vanilla`) |
+| `Scenario` | `scenario` attribute | Naming scope the link belongs to (optional; empty means the standard game) |
 | `Id` | Element text content | Game-specific identifier |
 
 ### LanguageCodeEntity

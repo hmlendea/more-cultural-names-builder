@@ -146,7 +146,7 @@ namespace MoreCulturalNamesBuilder.UnitTests.Service.ModBuilders
             ConfigureRepositories([romanian], [cluj]);
 
             localisationFetcher
-                .Setup(fetcher => fetcher.GetGameLocationLocalisations("TXT_KEY_CITY_NAME_CLUJ_NAPOCA", null, Game, "vanilla"))
+                .Setup(fetcher => fetcher.GetGameLocationLocalisations("TXT_KEY_CITY_NAME_CLUJ_NAPOCA", null, Game, null))
                 .Returns([]);
 
             modBuilder = CreateModBuilder(true);
@@ -157,7 +157,7 @@ namespace MoreCulturalNamesBuilder.UnitTests.Service.ModBuilders
         }
 
         [Test]
-        public void GivenAFallOfRomeScenarioLocation_WhenBuilding_ThenTheReskinnedCivilizationNameIsEmitted()
+        public void GivenAScenarioLocation_WhenBuilding_ThenTheEngineCivilizationSlotIsEmitted()
         {
             LocationDataObject toletum = new()
             {
@@ -203,12 +203,68 @@ namespace MoreCulturalNamesBuilder.UnitTests.Service.ModBuilders
             {
                 Assert.That(
                     localisation,
-                    Does.Contain("<Row Tag=\"TXT_KEY_CITY_NAME_TOLETUM_CIVILIZATION_GOTHS\">"));
+                    Does.Contain("<Row Tag=\"TXT_KEY_CITY_NAME_TOLETUM_CIVILIZATION_GERMANY\">"));
                 Assert.That(
                     localisation,
                     Does.Contain(
-                        "<Where CivilizationType=\"CIVILIZATION_GOTHS\" CityName=\"TXT_KEY_CITY_NAME_TOLETUM\"/>"));
-                Assert.That(localisation, Does.Not.Contain("CIVILIZATION_GERMANY"));
+                        "<Where CivilizationType=\"CIVILIZATION_GERMANY\" CityName=\"TXT_KEY_CITY_NAME_TOLETUM\"/>"));
+                Assert.That(localisation, Does.Not.Contain("CIVILIZATION_GOTHS"));
+            });
+        }
+
+        [Test]
+        public void GivenLocationsInTheStandardGameAndAScenario_WhenBuilding_ThenBothScopesAreEmitted()
+        {
+            LocationDataObject cluj = ModBuilderTestDataFactory.CreateLocation(
+                Game,
+                "Cluj-Napoca",
+                "TXT_KEY_CITY_NAME_CLUJ_NAPOCA",
+                null,
+                null);
+            LocationDataObject toletum = new()
+            {
+                Id = "Toletum",
+                GameIds =
+                [
+                    new(Game, "TXT_KEY_CITY_NAME_TOLETUM")
+                    {
+                        Scenario = "fallOfRome"
+                    }
+                ],
+                FallbackLocations = [],
+                Names = []
+            };
+
+            ConfigureRepositories([], [cluj, toletum]);
+
+            localisationFetcher
+                .Setup(fetcher => fetcher.GetGameLocationLocalisations(
+                    "TXT_KEY_CITY_NAME_TOLETUM",
+                    null,
+                    Game,
+                    "fallOfRome"))
+                .Returns(
+                [
+                    ModBuilderTestDataFactory.CreateLocalisation(
+                        "Toletum",
+                        "TXT_KEY_CITY_NAME_TOLETUM",
+                        "Latin",
+                        "CIVILIZATION_GERMANY",
+                        "Toletum",
+                        null,
+                        null)
+                ]);
+
+            modBuilder = CreateModBuilder(true);
+
+            modBuilder.Build();
+
+            string localisation = ReadLocalisation();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(localisation, Does.Contain("TXT_KEY_CITY_NAME_CLUJ_NAPOCA_CIVILIZATION_ENGLAND"));
+                Assert.That(localisation, Does.Contain("TXT_KEY_CITY_NAME_TOLETUM_CIVILIZATION_GERMANY"));
             });
         }
 
@@ -296,7 +352,7 @@ namespace MoreCulturalNamesBuilder.UnitTests.Service.ModBuilders
         private void ConfigureLocalisations()
         {
             localisationFetcher
-                .Setup(fetcher => fetcher.GetGameLocationLocalisations("TXT_KEY_CITY_NAME_CLUJ_NAPOCA", null, Game, "vanilla"))
+                .Setup(fetcher => fetcher.GetGameLocationLocalisations("TXT_KEY_CITY_NAME_CLUJ_NAPOCA", null, Game, null))
                 .Returns(
                 [
                     ModBuilderTestDataFactory.CreateLocalisation(
@@ -318,7 +374,7 @@ namespace MoreCulturalNamesBuilder.UnitTests.Service.ModBuilders
                 ]);
 
             localisationFetcher
-                .Setup(fetcher => fetcher.GetGameLocationLocalisations("TXT_KEY_CITY_NAME_ORADEA", null, Game, "vanilla"))
+                .Setup(fetcher => fetcher.GetGameLocationLocalisations("TXT_KEY_CITY_NAME_ORADEA", null, Game, null))
                 .Returns([]);
         }
 

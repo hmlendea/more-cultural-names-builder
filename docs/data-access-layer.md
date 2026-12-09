@@ -164,7 +164,7 @@ public class GameIdEntity
 - `Type` - Entity type within the game (e.g., "Province", "State", "City", "Language")
 - `Parent` - Hierarchical parent identifier (optional)
 - `DefaultNameLanguageId` - Language identifier for the default name
-- `Scenario` - Naming scope the link belongs to (optional; empty means the standard game, `vanilla`). Used by Civilization V to keep the standard game and each scenario (such as `fallOfRome`) apart
+- `Scenario` - Naming scope the link belongs to (optional; empty means the standard game). Any scenario name present in the data becomes a supported scope automatically
 - `Id` (XmlText) - The game-specific identifier itself
 
 ## Data Loading Flow

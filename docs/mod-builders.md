@@ -1020,9 +1020,9 @@ Civilization V stores each civilization's settler city list in the `Civilization
 
 ### Scenario Scopes
 
-The standard game and every scenario are independent naming scopes. A location or language game identifier that declares `scenario="..."` belongs to that scenario only, while one without the attribute belongs to the standard game (internally `vanilla`). The builder emits one localisation and update row set per scope, so a scenario's city names never leak into the standard game and the shared keys resolve correctly in both.
+The standard game and every scenario are independent naming scopes. A location or language game identifier that declares `scenario="..."` belongs to that scenario only, while one without the attribute belongs to the standard game (internally scoped as `null`). The builder derives the scope list from the data, so any scenario name present in the XML is supported without a code change, and emits one localisation and update row set per scope. Duplicated rows across scopes are collapsed.
 
-The `fallOfRome` scope is supported today. The scenario reuses the Germany and Songhai engine slots for the Goths and the Vandals, so its links are keyed by the reskinned civilisation (`CIVILIZATION_GOTHS`, `CIVILIZATION_VANDALS`) rather than the reused slot IDs.
+Civilization V scenarios reuse the base-game engine civilisation slots (`NewCivilizations.xml` updates existing `CIVILIZATION_*` rows rather than inserting new ones), so the emitted key keeps the engine slot (for example `CIVILIZATION_GERMANY`, reskinned in Fall of Rome as the Goths). That keeps the runtime Lua's `<city key>_<civilization type>` lookup working without any slot-to-scenario translation. Reskinned display names are presentation only and are not written into the mod output.
 
 ### Output Structure (Civilization V)
 
