@@ -10,6 +10,8 @@ namespace MoreCulturalNamesBuilder.Service.Models
 
         public string? DefaultNameLanguageId { get; set; }
 
+        public string? Scenario { get; set; }
+
         public string Id { get; set; } = null!;
     }
 }

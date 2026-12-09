@@ -111,6 +111,9 @@ public class GameIdEntity
     [XmlAttribute("defaultLanguage")]
     public string DefaultNameLanguageId { get; set; }
 
+    [XmlAttribute("scenario")]
+    public string Scenario { get; set; }
+
     [XmlText]
     public string Id { get; set; }
 }
@@ -122,6 +125,7 @@ public class GameIdEntity
 | `Type` | `type` attribute | Entity type (Language, Province, State, City, and so on) |
 | `Parent` | `parent` attribute | Hierarchical parent ID (optional) |
 | `DefaultNameLanguageId` | `defaultLanguage` attribute | Default language for name |
+| `Scenario` | `scenario` attribute | Naming scope the link belongs to (optional; empty means the standard game, `vanilla`) |
 | `Id` | Element text content | Game-specific identifier |
 
 ### LanguageCodeEntity
@@ -197,6 +201,7 @@ public sealed class GameId
     public string Type { get; set; }
     public string Parent { get; set; }
     public string DefaultNameLanguageId { get; set; }
+    public string Scenario { get; set; }
     public string Id { get; set; }
 }
 ```

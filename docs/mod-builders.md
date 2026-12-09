@@ -1018,6 +1018,12 @@ The tags are drawn from `main_menu/create_mod_tags.json`, so they are valid laun
 
 Civilization V stores each civilization's settler city list in the `Civilization_CityNames` table (`CivilizationType`, `CityName`), where `CityName` is a text key. The base game lists every civilization's full city roster, not only its capital, so the builder rewrites each base entry to a culture-specific key and the runtime Lua renames a city whenever its owner changes.
 
+### Scenario Scopes
+
+The standard game and every scenario are independent naming scopes. A location or language game identifier that declares `scenario="..."` belongs to that scenario only, while one without the attribute belongs to the standard game (internally `vanilla`). The builder emits one localisation and update row set per scope, so a scenario's city names never leak into the standard game and the shared keys resolve correctly in both.
+
+The `fallOfRome` scope is supported today. The scenario reuses the Germany and Songhai engine slots for the Goths and the Vandals, so its links are keyed by the reskinned civilisation (`CIVILIZATION_GOTHS`, `CIVILIZATION_VANDALS`) rather than the reused slot IDs.
+
 ### Output Structure (Civilization V)
 
 ```

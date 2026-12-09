@@ -10,6 +10,8 @@ namespace MoreCulturalNamesBuilder.Service.Models
 
         public string LanguageGameId { get; set; } = null!;
 
+        public string? Scenario { get; set; }
+
         public string Name { get; set; } = null!;
 
         public string? Adjective { get; set; }

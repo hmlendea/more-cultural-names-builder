@@ -21,6 +21,7 @@ namespace MoreCulturalNamesBuilder.UnitTests.Service.Mapping
                 Type = "county",
                 Parent = "d_romania",
                 DefaultNameLanguageId = "Romanian",
+                Scenario = "fallOfRome",
                 Id = "c_cluj"
             };
 
@@ -35,6 +36,7 @@ namespace MoreCulturalNamesBuilder.UnitTests.Service.Mapping
                 Assert.That(dataObject.Type, Is.EqualTo("county"));
                 Assert.That(dataObject.Parent, Is.EqualTo("d_romania"));
                 Assert.That(dataObject.DefaultNameLanguageId, Is.EqualTo("Romanian"));
+                Assert.That(dataObject.Scenario, Is.EqualTo("fallOfRome"));
                 Assert.That(dataObject.Id, Is.EqualTo("c_cluj"));
             });
         }
@@ -74,7 +76,8 @@ namespace MoreCulturalNamesBuilder.UnitTests.Service.Mapping
             {
                 Type = "county",
                 Parent = "d_romania",
-                DefaultNameLanguageId = "Romanian"
+                DefaultNameLanguageId = "Romanian",
+                Scenario = "fallOfRome"
             };
 
             GameId serviceModel = InternalMappingInvoker.Invoke<GameId>(
@@ -88,6 +91,7 @@ namespace MoreCulturalNamesBuilder.UnitTests.Service.Mapping
                 Assert.That(serviceModel.Type, Is.EqualTo("county"));
                 Assert.That(serviceModel.Parent, Is.EqualTo("d_romania"));
                 Assert.That(serviceModel.DefaultNameLanguageId, Is.EqualTo("Romanian"));
+                Assert.That(serviceModel.Scenario, Is.EqualTo("fallOfRome"));
                 Assert.That(serviceModel.Id, Is.EqualTo("c_cluj"));
             });
         }

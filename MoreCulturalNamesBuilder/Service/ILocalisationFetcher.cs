@@ -14,5 +14,11 @@ namespace MoreCulturalNamesBuilder.Service
             string locationGameId,
             string? locationGameIdType,
             string game);
+
+        public IEnumerable<Localisation> GetGameLocationLocalisations(
+            string locationGameId,
+            string? locationGameIdType,
+            string game,
+            string? scenario);
     }
 }

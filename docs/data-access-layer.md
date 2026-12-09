@@ -151,6 +151,9 @@ public class GameIdEntity
     [XmlAttribute("defaultLanguage")]
     public string DefaultNameLanguageId { get; set; }
 
+    [XmlAttribute("scenario")]
+    public string Scenario { get; set; }
+
     [XmlText]
     public string Id { get; set; }
 }
@@ -161,6 +164,7 @@ public class GameIdEntity
 - `Type` - Entity type within the game (e.g., "Province", "State", "City", "Language")
 - `Parent` - Hierarchical parent identifier (optional)
 - `DefaultNameLanguageId` - Language identifier for the default name
+- `Scenario` - Naming scope the link belongs to (optional; empty means the standard game, `vanilla`). Used by Civilization V to keep the standard game and each scenario (such as `fallOfRome`) apart
 - `Id` (XmlText) - The game-specific identifier itself
 
 ## Data Loading Flow

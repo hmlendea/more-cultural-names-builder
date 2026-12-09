@@ -14,6 +14,7 @@ namespace MoreCulturalNamesBuilder.Service.Mapping
             Type = dataObject.Type,
             Parent = dataObject.Parent,
             DefaultNameLanguageId = dataObject.DefaultNameLanguageId,
+            Scenario = dataObject.Scenario,
             Id = dataObject.Id
         };
 
@@ -23,6 +24,7 @@ namespace MoreCulturalNamesBuilder.Service.Mapping
             Type = serviceModel.Type,
             Parent = serviceModel.Parent,
             DefaultNameLanguageId = serviceModel.DefaultNameLanguageId,
+            Scenario = serviceModel.Scenario,
             Id = serviceModel.Id
         };
 

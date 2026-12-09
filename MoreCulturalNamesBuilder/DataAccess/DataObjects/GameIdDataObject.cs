@@ -17,6 +17,9 @@ namespace MoreCulturalNamesBuilder.DataAccess.DataObjects
         [XmlAttribute("defaultLanguage")]
         public string? DefaultNameLanguageId { get; set; }
 
+        [XmlAttribute("scenario")]
+        public string? Scenario { get; set; }
+
         [XmlText]
         public string Id { get; set; } = null!;
 

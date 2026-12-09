@@ -70,8 +70,8 @@ namespace MoreCulturalNamesBuilder.Service
 
                 foreach (GameId gameId in location.GameIds)
                 {
-                    locationGameIdIndex[new(gameId.Game, gameId.Id)] = location;
-                    locationGameIdWithTypeIndex[new(gameId.Game, gameId.Id, gameId.Type)] = location;
+                    locationGameIdIndex[new(gameId.Game, gameId.Id, gameId.Scenario)] = location;
+                    locationGameIdWithTypeIndex[new(gameId.Game, gameId.Id, gameId.Type, gameId.Scenario)] = location;
                 }
             }
 
@@ -95,23 +95,35 @@ namespace MoreCulturalNamesBuilder.Service
         public IEnumerable<Localisation> GetGameLocationLocalisations(
             string locationGameId,
             string game)
-            => GetGameLocationLocalisations(locationGameId, null, game);
+            => GetGameLocationLocalisations(locationGameId, null, game, null);
 
         public IEnumerable<Localisation> GetGameLocationLocalisations(
             string locationGameId,
             string? locationGameIdType,
             string game)
+            => GetGameLocationLocalisations(locationGameId, locationGameIdType, game, null);
+
+        public IEnumerable<Localisation> GetGameLocationLocalisations(
+            string locationGameId,
+            string? locationGameIdType,
+            string game,
+            string? scenario)
         {
             List<Localisation> localisations = [];
             Location? location;
 
             if (string.IsNullOrWhiteSpace(locationGameIdType))
             {
-                locationGameIdIndex.TryGetValue(new(game, locationGameId), out location);
+                if (!locationGameIdIndex.TryGetValue(new(game, locationGameId, scenario), out location))
+                {
+                    locationGameIdIndex.TryGetValue(new(game, locationGameId), out location);
+                }
             }
             else
             {
-                locationGameIdWithTypeIndex.TryGetValue(new(game, locationGameId, locationGameIdType), out location);
+                locationGameIdWithTypeIndex.TryGetValue(
+                    new(game, locationGameId, locationGameIdType, scenario),
+                    out location);
             }
 
             if (location is null)
@@ -130,6 +142,7 @@ namespace MoreCulturalNamesBuilder.Service
 
                 localisation.GameId = locationGameId;
                 localisation.LanguageGameId = languageGameId.Key;
+                localisation.Scenario = scenario;
 
                 localisations.Add(localisation);
             }
