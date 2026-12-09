@@ -78,7 +78,12 @@ namespace MoreCulturalNamesBuilder.Service.ModBuilders
 
             for (int lineIndex = 0; lineIndex < lines.Count; lineIndex += 1)
             {
-                Match parameterMatch = blockDepth == 0 ? ScriptParameterRegex.Match(lines[lineIndex]) : Match.Empty;
+                Match parameterMatch = Match.Empty;
+
+                if (blockDepth == 0)
+                {
+                    parameterMatch = ScriptParameterRegex.Match(lines[lineIndex]);
+                }
 
                 if (parameterMatch.Success)
                 {
