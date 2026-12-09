@@ -125,7 +125,7 @@ namespace MoreCulturalNamesBuilder.UnitTests.Service.ModBuilders
                 "    value = 10\n" +
                 "}\n" +
                 "@vassal_score = {\n" +
-                "    value = 10\n" +
+                "    value = 20\n" +
                 "}\n" +
                 "scope:vassal ? = scope:target # Source comment\n" +
                 "c_cluj = {\n" +
@@ -190,7 +190,9 @@ namespace MoreCulturalNamesBuilder.UnitTests.Service.ModBuilders
                 Assert.That(landedTitles, Does.Contain("cultural_names = {"));
                 Assert.That(landedTitles, Does.Contain("name_list_romanian = cn_Cluj-Napoca_romanian # Cluj-Napoca # Language=Romanian # Praise the Sun!"));
                 Assert.That(landedTitles, Does.Contain("name_list_romanian = original_name"));
-                Assert.That(landedTitles.Split("@vassal_score = {").Length, Is.EqualTo(3));
+                Assert.That(landedTitles.Split("@vassal_score = {").Length, Is.EqualTo(2));
+                Assert.That(landedTitles, Does.Contain("@vassal_score = {\n    value = 20"));
+                Assert.That(landedTitles, Does.Not.Contain("@vassal_score = {\n    value = 10"));
                 Assert.That(landedTitles, Does.Contain("scope:vassal ? = scope:target # Source comment"));
                 Assert.That(landedTitles.Split("cultural_names = {").Length, Is.EqualTo(4));
                 Assert.That(landedTitles, Does.Contain("name_list_french = old_name"));

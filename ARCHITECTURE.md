@@ -249,7 +249,7 @@ The replacement loop exits as soon as no replaceable character is found, which a
 
 ## ⚙️ Cultural Name Block Merging
 
-`CK3CulturalNameBlockMerger` merges multiple `cultural_names` blocks belonging to the same title into a single block and deduplicates `name_list_` entries by key. Block boundaries are located with a single-pass brace counter. The content is returned unchanged when no title requires merging, and only blocks that are direct children of the title are considered, so nested titles keep their own blocks.
+`CK3CulturalNameBlockMerger` merges multiple `cultural_names` blocks belonging to the same title into a single block and deduplicates `name_list_` entries by key. It also removes duplicate top-level CK3 script parameters, retaining the last definition when merged source files repeat a parameter. Block boundaries are located with a single-pass brace counter. The content is returned unchanged when no title requires merging, and only blocks that are direct children of the title are considered, so nested titles keep their own blocks.
 
 ## 🧵 Cross-Cutting Concerns
 
